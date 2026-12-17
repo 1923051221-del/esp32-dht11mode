@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>DHT11 Monitor</title>
+<style>
+  :root { --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --temp:#f97316; --hum:#3b82f6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f1f5f9; --muted:#94a3b8; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  main { max-width:480px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:8px 0 16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .card { background:var(--card); border-radius:16px; padding:20px 12px; text-align:center; }
+  .card .label { color:var(--muted); font-size:14px; }
+  .card .val { font-size:44px; font-weight:700; margin-top:6px; }
+  .card .val small { font-size:20px; color:var(--muted); font-weight:500; }
+  .t .val { color:var(--temp); } .h .val { color:var(--hum); }
+  .info { background:var(--card); border-radius:16px; padding:8px 16px; margin-top:12px; }
+  .row { display:flex; justify-content:space-between; padding:10px 0; font-size:14px; }
+  .row + .row { border-top:1px solid rgba(100,116,139,.2); }
+  .row span:first-child { color:var(--muted); }
+  button { width:100%; margin-top:12px; padding:14px; border:0; border-radius:12px;
+           background:#2563eb; color:#fff; font-size:16px; font-weight:600; }
+  button:disabled { opacity:.6; }
+  #err { color:#dc2626; font-size:13px; text-align:center; margin-top:12px; min-height:1em; }
+  .note { color:var(--muted); font-size:12px; text-align:center; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌡️ DHT11 Monitor</h1>
+  <div class="grid">
+    <div class="card t"><div class="label">Nhiệt độ</div><div class="val"><span id="t">--</span><small> °C</small></div></div>
+    <div class="card h"><div class="label">Độ ẩm</div><div class="val"><span id="h">--</span><small> %</small></div></div>
+  </div>
+  <div class="info">
+    <div class="row"><span>Đo lúc</span><span id="time">--</span></div>
+    <div class="row"><span>Cập nhật app</span><span id="fetched">--</span></div>
+    <div class="row"><span>Nguồn</span><span>GitHub · data.json</span></div>
+  </div>
+  <div id="err"></div>
+  <button id="btn">Làm mới</button>
+  <div class="note">Tự động làm mới mỗi 15 giây</div>
+</main>
+<script>
+  const URL_DATA = "https://raw.githubusercontent.com/1923051221-del/esp32-dht11mode/main/data.json";
+  const $ = id => document.getElementById(id);
+
+  async function load() {
+    $("btn").disabled = true; $("btn").textContent = "Đang tải...";
+    try {
+      const r = await fetch(URL_DATA + "?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      $("t").textContent = Number(d.temperature).toFixed(1);
+      $("h").textContent = Number(d.humidity).toFixed(0);
+      $("time").textContent = d.time;
+      $("fetched").textContent = new Date().toLocaleTimeString("vi-VN");
+      $("err").textContent = "";
+    } catch (e) {
+      $("err").textContent = "Không tải được dữ liệu: " + e.message;
+    } finally {
+      $("btn").disabled = false; $("btn").textContent = "Làm mới";
+    }
+  }
+  $("btn").onclick = load;
+  load();
+  setInterval(load, 15000);
+</script>
+</body>
+</html>
